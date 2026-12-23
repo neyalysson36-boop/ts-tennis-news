@@ -51,14 +51,31 @@ def edit_and_publish(cfg, db, alert):
         " ORDER BY sent_at DESC LIMIT 120", time.time() - 72 * 3600)]
     try:
         decisions = editor.analyze(cfg, rows, recent)
+        db.set("ai_fails", 0)
     except Exception as exc:
         fails = int(db.get("ai_fails", 0)) + 1
         db.set("ai_fails", fails)
-        log.warning("IA indisponível, itens ficam na fila: %s", exc)
+        log.warning("Gemini indisponível; publicando notícias com dados originais: %s", exc)
         if fails >= 3:
             alert("ai", f"IA falhou {fails} ciclos seguidos: {exc}")
-        return False
-    db.set("ai_fails", 0)
+        decisions = [
+            {
+                "id": r["id"],
+                "action": "publish",
+                "title": r["title"],
+                "summary": r["summary"] or "Acesse a fonte original para conferir os detalhes.",
+                "topic": "",
+                "category": "outro",
+                "tournament": "",
+                "players": [],
+                "result": "",
+                "confirmed": False,
+                "urgent": False,
+                "priority": 0,
+                "corroborators": []
+            }
+            for r in rows
+        ]
 
     by_id = {r["id"]: r for r in rows}
     decisions = [d for d in decisions if isinstance(d, dict) and d.get("id") in by_id]
