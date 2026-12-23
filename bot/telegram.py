@@ -12,6 +12,7 @@ ICONS = {"resultado": "🏆 RESULTADO", "lesao": "🩺 LESÕES E RETORNOS", "tre
          "calendario": "🗓 CALENDÁRIO", "sorteio": "🎲 SORTEIO", "recorde": "📚 RECORDES",
          "aposentadoria": "👋 ANÚNCIO", "outro": "📰 NOTÍCIA"}
 
+FALLBACK_IMAGE = "https://raw.githubusercontent.com/neyalysson36-boop/ts-tennis-news/main/ts-tennis-fallback.png"
 
 class Uncertain(Exception):
     """A mensagem pode ou não ter chegado: não reenviar."""
@@ -28,24 +29,58 @@ def tag(text):
 
 def render(item, d, sources, update=False):
     head = ("🚨 <b>URGENTE</b> · " if d.get("urgent") else "") + ICONS.get(d.get("category"), ICONS["outro"])
+
     if update:
         head += " · ATUALIZAÇÃO"
+
     date = datetime.fromtimestamp(item["published"], ZoneInfo("America/Sao_Paulo"))
-    players = ", ".join(map(str, d.get("players") or []))
-    lines = [head, "", f"🎾 <b>{esc(d['title'][:200])}</b>", "", esc(d["summary"][:900]), ""]
-    if not d.get("confirmed", False):
-        lines += ["⚠️ <i>Informação ainda não confirmada oficialmente.</i>", ""]
-    lines += ["📊 <b>INFORMAÇÕES IMPORTANTES</b>",
-              f"• Jogadores: {esc(players[:200]) or 'não informado'}",
-              f"• Torneio: {esc(d.get('tournament')) or 'não informado'}",
-              f"• Resultado ou situação: {esc(d.get('result')) or 'não informado'}",
-              f"• Data da publicação: {date:%d/%m/%Y %H:%M} (Brasília)", "",
-              f"📰 Fonte: {esc(', '.join(sources))}"
-              + (" (relatado por mais de um veículo)" if len(sources) > 1 else ""),
-              "", f'🔗 <a href="{esc(item["url"])}">Leia mais</a>']
+
+    title = esc(d.get("title") or "Notícia de tênis")
+    summary = esc(d.get("summary") or "")
+
+    lines = [head, "", f"🎾 <b>{title[:200]}</b>"]
+
+    if summary:
+        lines += ["", summary[:900]]
+
+    if d.get("confirmed") is False:
+        lines += ["", "⚠️ <i>Informação ainda não confirmada oficialmente.</i>"]
+
+    details = []
+
+    players = ", ".join(map(str, d.get("players") or [])).strip()
+    tournament = str(d.get("tournament") or "").strip()
+    result = str(d.get("result") or "").strip()
+
+    if players:
+        details.append(f"• Jogadores: {esc(players[:200])}")
+
+    if tournament:
+        details.append(f"• Torneio: {esc(tournament)}")
+
+    if result:
+        details.append(f"• Situação: {esc(result)}")
+
+    if details:
+        lines += ["", "📌 <b>DETALHES</b>"] + details
+
+    lines += [
+        "",
+        f"🕒 {date:%d/%m/%Y %H:%M} (Brasília)",
+        "",
+        f"📰 Fonte: {esc(', '.join(sources))}"
+    ]
+
+    if len(sources) > 1:
+        lines[-1] += " (relatado por mais de um veículo)"
+
+    lines += ["", f'🔗 <a href="{esc(item["url"])}">Leia mais</a>']
+
     tags = [tag(d.get("tournament")), "#Brasil" if d.get("brazil") else ""]
+
     if any(tags):
         lines += ["", " ".join(t for t in tags if t)]
+
     return "\n".join(lines)
 
 
@@ -96,33 +131,58 @@ def find_image(article_url):
 
 
 def render_caption(item, d, sources, update=False):
-    """Legenda curta para foto (limite do Telegram: 1024 caracteres)."""
+    """Legenda curta para foto, respeitando o limite do Telegram."""
     head = ("🚨 <b>URGENTE</b> · " if d.get("urgent") else "") + ICONS.get(d.get("category"), ICONS["outro"])
+
     if update:
         head += " · ATUALIZAÇÃO"
+
     date = datetime.fromtimestamp(item["published"], ZoneInfo("America/Sao_Paulo"))
-    players = ", ".join(map(str, d.get("players") or []))[:70] or "não informado"
-    tournament = str(d.get("tournament") or "não informado")[:70]
-    result = str(d.get("result") or "não informado")[:70]
-    summary = str(d.get("summary") or "")[:300]
-    link = item["url"] if len(item["url"]) <= 300 else ""
-    while True:
-        lines = [head, "", f"🎾 <b>{esc(d['title'][:140])}</b>", "", esc(summary)]
-        if not d.get("confirmed", False):
-            lines += ["", "⚠️ <i>Informação ainda não confirmada oficialmente.</i>"]
-        lines += ["", f"👤 {esc(players)}", f"🏟 {esc(tournament)}", f"📊 {esc(result)}",
-                  f"🕒 {date:%d/%m/%Y %H:%M} (Brasília)", f"📰 {esc(', '.join(sources)[:100])}"]
-        if link:
-            lines.append(f'🔗 <a href="{esc(link)}">Leia a notícia completa</a>')
+
+    title = esc(d.get("title") or "Notícia de tênis")
+    summary = esc(d.get("summary") or "")
+
+    lines = [head, "", f"🎾 <b>{title[:140]}</b>"]
+
+    if summary:
+        lines += ["", summary[:300]]
+
+    if d.get("confirmed") is False:
+        lines += ["", "⚠️ <i>Informação ainda não confirmada oficialmente.</i>"]
+
+    players = ", ".join(map(str, d.get("players") or [])).strip()
+    tournament = str(d.get("tournament") or "").strip()
+    result = str(d.get("result") or "").strip()
+
+    if players:
+        lines.append(f"👤 {esc(players[:100])}")
+
+    if tournament:
+        lines.append(f"🏟 {esc(tournament[:100])}")
+
+    if result:
+        lines.append(f"📊 {esc(result[:100])}")
+
+    lines += [
+        f"🕒 {date:%d/%m/%Y %H:%M} (Brasília)",
+        f"📰 {esc(', '.join(sources)[:100])}"
+    ]
+
+    link = item.get("url", "")
+
+    if link and len(link) <= 300:
+        lines.append(f'🔗 <a href="{esc(link)}">Leia a notícia completa</a>')
+
+    caption = "\n".join(lines)
+
+    while len(caption) > 1000 and summary:
+        summary = summary[:-50]
+        lines = [line for line in lines if line != esc(d.get("summary") or "")[:300]]
+        if summary:
+            lines.insert(4, summary)
         caption = "\n".join(lines)
-        if len(caption) <= 980:
-            return caption
-        if len(summary) > 80:
-            summary = summary[:max(80, len(summary) - 80)]
-        elif link:
-            link = ""
-        else:
-            return "\n".join([head, "", f"🎾 <b>{esc(d['title'][:140])}</b>", "", esc(summary[:100])])
+
+    return caption[:1024]
 
 
 def send(cfg, chat, text, tries=4):
@@ -154,15 +214,31 @@ def send(cfg, chat, text, tries=4):
 
 
 def send_news(cfg, chat, item, decision, sources, update=False):
-    """Publica com foto editorial quando a página oferece uma; senão, texto normal."""
+    """Publica a notícia com foto original ou imagem ilustrativa padrão."""
+
     photo = find_image(item["url"])
-    print(f"FOTO ENCONTRADA: {photo}")
+    illustrative = False
+
     if not photo:
-        return send(cfg, chat, render(item, decision, sources, update=update))
+        photo = FALLBACK_IMAGE
+        illustrative = True
+
+    print(f"FOTO ENCONTRADA: {photo}")
+
+    caption = render_caption(item, decision, sources, update=update)
+
+    if illustrative:
+        caption += "\n\n🖼️ <i>Imagem ilustrativa</i>"
+
     url = f"{cfg.telegram_api}/bot{cfg.token}/sendPhoto"
-    body = {"chat_id": chat, "photo": photo,
-            "caption": render_caption(item, decision, sources, update=update),
-            "parse_mode": "HTML"}
+
+    body = {
+        "chat_id": chat,
+        "photo": photo,
+        "caption": caption,
+        "parse_mode": "HTML"
+    }
+
     try:
         response = requests.post(url, json=body, timeout=35)
         data = response.json()
@@ -170,11 +246,34 @@ def send_news(cfg, chat, item, decision, sources, update=False):
         raise Uncertain(type(exc).__name__) from None
     except ValueError:
         data = {}
+
     if data.get("ok"):
         return data["result"]["message_id"]
-    # Algumas páginas bloqueiam o download da imagem pelo Telegram.
-    # Nesse caso, publica a notícia em texto para não perder a matéria.
-    log_message = data.get("description", "erro ao enviar foto")
+
     if response.status_code >= 500 or response.status_code == 429:
         raise Uncertain(f"sendPhoto HTTP {response.status_code}")
+
+    if not illustrative:
+        print("Foto da matéria recusada. Tentando imagem padrão.")
+
+        body["photo"] = FALLBACK_IMAGE
+        body["caption"] = render_caption(
+            item, decision, sources, update=update
+        ) + "\n\n🖼️ <i>Imagem ilustrativa</i>"
+
+        try:
+            response = requests.post(url, json=body, timeout=35)
+            data = response.json()
+        except requests.RequestException as exc:
+            raise Uncertain(type(exc).__name__) from None
+        except ValueError:
+            data = {}
+
+        if data.get("ok"):
+            return data["result"]["message_id"]
+
+        if response.status_code >= 500 or response.status_code == 429:
+            raise Uncertain(f"sendPhoto HTTP {response.status_code}")
+
+    print("Não foi possível enviar foto. Publicando em texto.")
     return send(cfg, chat, render(item, decision, sources, update=update))
