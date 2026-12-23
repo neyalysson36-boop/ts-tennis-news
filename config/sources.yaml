@@ -1,0 +1,43 @@
+# Edite à vontade. type: rss (feed do veículo) ou google (busca no Google Notícias RSS).
+# Use "python -m bot.main doctor" para ver quais fontes respondem.
+sources:
+  - {name: BBC Sport, type: rss, url: "https://feeds.bbci.co.uk/sport/tennis/rss.xml"}
+  - {name: ESPN, type: rss, url: "https://www.espn.com/espn/rss/tennis/news"}
+  - {name: The New York Times, type: rss, url: "https://rss.nytimes.com/services/xml/rss/nyt/Tennis.xml"}
+  - {name: The Guardian, type: rss, url: "https://www.theguardian.com/sport/tennis/rss"}
+  - {name: Circuitos oficiais, type: google, lang: en, query: "tennis (site:atptour.com OR site:wtatennis.com OR site:itftennis.com)"}
+  - {name: Grand Slams, type: google, lang: en, query: "tennis (site:ausopen.com OR site:rolandgarros.com OR site:wimbledon.com OR site:usopen.org)"}
+  - {name: Copas e Olimpíadas, type: google, lang: en, query: "\"Davis Cup\" OR \"Billie Jean King Cup\" OR \"Olympic tennis\""}
+  - {name: Challenger e ITF, type: google, lang: en, query: "tennis \"Challenger\" OR \"ITF\" title"}
+  - {name: Agências, type: google, lang: en, query: "tennis (site:reuters.com OR site:apnews.com OR site:skysports.com OR site:tennis.com)"}
+  - {name: L'Équipe, type: google, lang: fr, query: "tennis site:lequipe.fr"}
+  - {name: Brasileiros, type: google, lang: pt, query: "tênis \"João Fonseca\" OR \"Bia Haddad\" OR \"Luisa Stefani\" OR \"Thiago Wild\""}
+  - {name: Tênis no Brasil, type: google, lang: pt, query: "tênis ATP OR WTA brasileiro"}
+
+# No Google Notícias, só aceitamos publicações destes domínios.
+trusted_domains:
+  - atptour.com
+  - wtatennis.com
+  - itftennis.com
+  - ausopen.com
+  - rolandgarros.com
+  - wimbledon.com
+  - usopen.org
+  - daviscup.com
+  - billiejeankingcup.com
+  - olympics.com
+  - reuters.com
+  - apnews.com
+  - bbc.com
+  - bbc.co.uk
+  - espn.com
+  - espn.com.br
+  - tennis.com
+  - lequipe.fr
+  - skysports.com
+  - theguardian.com
+  - nytimes.com
+  - ge.globo.com
+  - globo.com
+  - uol.com.br
+  - cbt-tenis.com.br

@@ -1,0 +1,13 @@
+services:
+  bot:
+    build: .
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - dados:/data
+    restart: unless-stopped
+    logging:
+      options: {max-size: "10m", max-file: "3"}
+volumes:
+  dados:
