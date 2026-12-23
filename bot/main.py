@@ -91,13 +91,12 @@ def edit_and_publish(cfg, db, alert):
             continue
         d["brazil"] = editor.is_brazil(item["title"], d["title"], d["summary"])
         names = list(dict.fromkeys([item["source"], *(o["source"] for o in others)]))
-        text = telegram.render(item, d, names, update=action == "update")
         # grava ANTES de enviar: se o servidor cair no meio, não repete
         db.update(item["id"], status="sending", post_title=d["title"], topic=topic,
                   category=d.get("category"), tournament=d.get("tournament"),
                   brazil=int(d["brazil"]), urgent=int(urgent), sent_at=time.time())
         try:
-            message_id = telegram.send(cfg, cfg.channel, text)
+            message_id = telegram.send_news(cfg, cfg.channel, item, d, names, update=action == "update")
         except telegram.Uncertain as exc:
             db.update(item["id"], status="uncertain")
             alert("uncertain", f"Envio sem confirmação ({exc}). Confira o canal: {d['title']}")
