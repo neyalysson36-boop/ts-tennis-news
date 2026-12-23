@@ -156,6 +156,7 @@ def send(cfg, chat, text, tries=4):
 def send_news(cfg, chat, item, decision, sources, update=False):
     """Publica com foto editorial quando a página oferece uma; senão, texto normal."""
     photo = find_image(item["url"])
+    print(f"FOTO ENCONTRADA: {photo}")
     if not photo:
         return send(cfg, chat, render(item, decision, sources, update=update))
     url = f"{cfg.telegram_api}/bot{cfg.token}/sendPhoto"
